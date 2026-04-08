@@ -1,11 +1,5 @@
 {
   "framework": null,
   "buildCommand": "npm run lint",
-  "outputDirectory": ".",
-  "crons": [
-    {
-      "path": "/api/cron/daily-report",
-      "schedule": "0 0 * * *"
-    }
-  ]
+  "outputDirectory": "."
 }
