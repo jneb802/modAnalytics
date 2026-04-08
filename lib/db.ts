@@ -27,6 +27,7 @@ export const MOD_DISPLAY_NAMES: Record<string, string> = {
   'warpalicious.More_World_Traders': 'More World Traders',
   'warpalicious.Forbidden_Catacombs': 'Forbidden Catacombs',
   'warpalicious.Underground_Ruins': 'Underground Ruins',
+  'warpalicious.ProceduralRoads': 'Procedural Roads',
 };
 
 export function friendlyName(modId: string): string {
