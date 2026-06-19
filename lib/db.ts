@@ -14,11 +14,13 @@ CREATE TABLE IF NOT EXISTS pings (
     instance_id   VARCHAR(50) NOT NULL,
     mod_id        VARCHAR(100) NOT NULL,
     mod_version   VARCHAR(20) NOT NULL,
+    bep_in_ex_version VARCHAR(32),
     created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_pings_mod_date ON pings (mod_id, (created_at::date));
 CREATE INDEX IF NOT EXISTS idx_pings_instance ON pings (instance_id, mod_id);
+CREATE INDEX IF NOT EXISTS idx_pings_bep_in_ex_date ON pings (bep_in_ex_version, (created_at::date));
 `;
 
 // Friendly display names for Discord reports
@@ -49,6 +51,7 @@ export interface ModSummary {
 export interface DailySummary {
   date: string;
   totalUniqueUsers: number;
+  bepInExVersions: VersionEntry[];
   mods: ModSummary[];
 }
 
@@ -88,7 +91,23 @@ export async function getDailySummary(dateStr: string): Promise<DailySummary> {
     WHERE created_at::date = ${dateStr}::date
   `;
 
+  const bepInExVersionResult = await sql`
+    SELECT bep_in_ex_version, COUNT(DISTINCT instance_id)::int as users
+    FROM pings
+    WHERE created_at::date = ${dateStr}::date
+      AND bep_in_ex_version IS NOT NULL
+      AND bep_in_ex_version <> ''
+    GROUP BY bep_in_ex_version
+    ORDER BY users DESC, bep_in_ex_version DESC
+  `;
+
   const totalUniqueUsers: number = totalResult.rows[0]?.total ?? 0;
+  const bepInExVersions: VersionEntry[] = bepInExVersionResult.rows
+    .sort((a, b) => compareVersions(a.bep_in_ex_version as string, b.bep_in_ex_version as string))
+    .map((row) => ({
+      version: row.bep_in_ex_version as string,
+      users: row.users as number,
+    }));
 
   const mods: ModSummary[] = dauResult.rows.map((row) => {
     const modId = row.mod_id as string;
@@ -105,5 +124,5 @@ export async function getDailySummary(dateStr: string): Promise<DailySummary> {
     };
   });
 
-  return { date: dateStr, totalUniqueUsers, mods };
+  return { date: dateStr, totalUniqueUsers, bepInExVersions, mods };
 }
