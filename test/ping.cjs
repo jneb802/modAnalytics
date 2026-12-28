@@ -44,13 +44,13 @@ async function test() {
   try {
     const payload = {mod_id:'warpalicious.ProceduralRoads', mod_version:'2.0.0', instance_id:randomUUID()};
     assert.equal((await send(url)).status, 405);
-    delete process.env.UPSTASH_REDIS_REST_URL;
-    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    delete process.env.KV_REST_API_URL;
+    delete process.env.KV_REST_API_TOKEN;
     await post(payload);
     assert.equal(primary, 1);
     assert.equal(writes.length, 0);
-    process.env.UPSTASH_REDIS_REST_URL = 'https://store.invalid';
-    process.env.UPSTASH_REDIS_REST_TOKEN = randomUUID();
+    process.env.KV_REST_API_URL = 'https://store.invalid';
+    process.env.KV_REST_API_TOKEN = randomUUID();
     await post({});
     await post({...payload, mod_version:'x'.repeat(21)});
     await post(payload);
