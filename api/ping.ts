@@ -4,8 +4,8 @@ import { waitUntil } from '@vercel/functions';
 async function record(mod: string, version: string, installation: string) {
   // The first slot is reserved for the old row number during migration.
   const time = new Date().toISOString();
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const url = process.env.KV_REST_API_URL;
+  const token = process.env.KV_REST_API_TOKEN;
   if (!url || !token) throw new Error();
   const response = await fetch(url, {
     method: 'POST',
