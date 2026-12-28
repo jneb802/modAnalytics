@@ -5,7 +5,8 @@
 import { neon } from '@neondatabase/serverless';
 
 export function getSQL() {
-  return neon(process.env.DATABASE_URL!, { fullResults: true });
+  return neon(process.env.DATABASE_URL!, { fullResults: true,
+    fetchOptions: { signal: AbortSignal.timeout(5000) } });
 }
 
 export const SCHEMA_SQL = `
