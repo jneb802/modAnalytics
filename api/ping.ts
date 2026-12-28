@@ -1,25 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { getSQL } from '../lib/db';
 import { waitUntil } from '@vercel/functions';
 
 async function record(mod: string, version: string, installation: string) {
-  let id: string | null = null;
-  let time = new Date().toISOString();
-  try {
-    // Use the original primary key so a later snapshot can overlap this write.
-    const sql = getSQL();
-    const result = await sql`
-      INSERT INTO pings (instance_id, mod_id, mod_version)
-      VALUES (${installation}, ${mod}, ${version})
-      RETURNING id::text, to_char(created_at AT TIME ZONE 'UTC',
-        'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS stamp
-    `;
-    id = result.rows[0].id as string;
-    time = result.rows[0].stamp as string;
-  } catch {
-    console.error('Primary ping write failed');
-  }
-  if (!process.env.UPSTASH_REDIS_REST_URL && !process.env.UPSTASH_REDIS_REST_TOKEN) return;
+  // The first slot is reserved for the old row number during migration.
+  const time = new Date().toISOString();
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) throw new Error();
@@ -27,7 +11,7 @@ async function record(mod: string, version: string, installation: string) {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(['XADD', 'pings', '*', 'event',
-      JSON.stringify([id, time, mod, version, installation])]),
+      JSON.stringify([null, time, mod, version, installation])]),
     signal: AbortSignal.timeout(2000),
     redirect: 'error',
   });

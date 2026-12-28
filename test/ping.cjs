@@ -3,7 +3,6 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const { randomUUID } = require('node:crypto');
 const { once } = require('node:events');
-const db = require('../lib/db');
 const handler = require('../api/ping').default;
 
 async function test() {
@@ -11,8 +10,6 @@ async function test() {
   globalThis[Symbol.for('@vercel/request-context')] = {
     get: () => ({waitUntil: promise => pending.push(promise)})
   };
-  let primary = 0;
-  db.getSQL = () => async () => ({rows: [{id: String(++primary), stamp: new Date().toISOString()}]});
   const send = globalThis.fetch;
   const writes = [];
   let unblock;
@@ -47,7 +44,6 @@ async function test() {
     delete process.env.UPSTASH_REDIS_REST_URL;
     delete process.env.UPSTASH_REDIS_REST_TOKEN;
     await post(payload);
-    assert.equal(primary, 1);
     assert.equal(writes.length, 0);
     process.env.UPSTASH_REDIS_REST_URL = 'https://store.invalid';
     process.env.UPSTASH_REDIS_REST_TOKEN = randomUUID();
@@ -58,7 +54,7 @@ async function test() {
     assert.equal(writes.length, 2);
     assert.deepEqual(writes[0].slice(0,4), ['XADD','pings','*','event']);
     const event = JSON.parse(writes[0][4]);
-    assert.equal(event[0], '2');
+    assert.equal(event[0], null);
     assert.deepEqual(event.slice(2), Object.values(payload));
     unblock();
     globalThis.fetch = async () => { throw new Error(); };
