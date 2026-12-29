@@ -12,7 +12,6 @@
     "vercel": "^39.0.0"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.0.2",
     "@vercel/functions": "^2.2.13"
   }
 }
